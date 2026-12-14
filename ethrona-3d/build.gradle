@@ -1,0 +1,47 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'com.ethrona'
+version = '0.1.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    jmeVersion = '3.10.0-stable'
+}
+
+dependencies {
+    // Core jMonkeyEngine 3 modules
+    implementation "org.jmonkeyengine:jme3-core:${jmeVersion}"
+    implementation "org.jmonkeyengine:jme3-desktop:${jmeVersion}"
+    implementation "org.jmonkeyengine:jme3-lwjgl3:${jmeVersion}"
+
+    // Terrain, sky, water, and post-processing effects (useful for Adwa highlands & Maqdala)
+    implementation "org.jmonkeyengine:jme3-terrain:${jmeVersion}"
+    implementation "org.jmonkeyengine:jme3-effects:${jmeVersion}"
+
+    // GLTF / GLB model loader (for Blender and Mixamo 3D characters)
+    implementation "org.jmonkeyengine:jme3-plugins:${jmeVersion}"
+
+    // Audio playback (OGG / WAV)
+    implementation "org.jmonkeyengine:jme3-jogg:${jmeVersion}"
+}
+
+application {
+    mainClass = 'game.Main'
+}
+
+// Required on macOS for LWJGL3 / GLFW window creation
+if (org.gradle.internal.os.OperatingSystem.current().isMacOsX()) {
+    applicationDefaultJvmArgs = ['-XstartOnFirstThread']
+}
