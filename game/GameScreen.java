@@ -1,6 +1,7 @@
 package game;
 
 import levels.LevelOneAdwa;
+import levels.LevelTwoMekdela;
 import model.Enemy;
 import model.HistoryFact;
 import model.Player;
@@ -38,7 +39,8 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     private static final Rectangle HINTS_PANEL = new Rectangle(570, 110, 340, 220);
     private static final Rectangle HINT_BUTTON = new Rectangle(796, 28, 64, 64);
     private static final Rectangle FULLSCREEN_BUTTON = new Rectangle(876, 28, 64, 64);
-    private static final Rectangle STAGE_BUTTON = new Rectangle(150, 252, 660, 172);
+    private static final Rectangle STAGE_ONE_BUTTON = new Rectangle(150, 252, 320, 172);
+    private static final Rectangle STAGE_TWO_BUTTON = new Rectangle(490, 252, 320, 172);
     private static final Rectangle HOME_BUTTON = new Rectangle(170, 432, 250, 54);
     private static final Rectangle REPLAY_BUTTON = new Rectangle(540, 432, 250, 54);
 
@@ -55,6 +57,7 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     private boolean hintsVisible;
     private boolean hintHovered;
     private Runnable fullScreenToggle;
+    private int currentLevel = 1;
 
     private HistoryFact activeBannerFact = null;
     private int bannerTicks = 0;
@@ -89,7 +92,7 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         addMouseMotionListener(mouseHandler);
 
         player = new Player(120, GROUND_Y);
-        loadLevelOne();
+        loadLevel(1);
         timer.start();
     }
 
@@ -97,14 +100,17 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         this.fullScreenToggle = fullScreenToggle;
     }
 
-    private void loadLevelOne() {
+    private void loadLevel(int level) {
+        currentLevel = level;
         player.reset(120, GROUND_Y);
         elapsedTicks = 0;
         unlockedFacts.clear();
         combatEffects.clear();
         activeBannerFact = null;
         bannerTicks = 0;
-        enemies = LevelOneAdwa.createEnemies(GROUND_Y);
+        enemies = level == 1
+                ? LevelOneAdwa.createEnemies(GROUND_Y)
+                : LevelTwoMekdela.createEnemies(GROUND_Y);
     }
 
     @Override
@@ -223,9 +229,12 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         g2.drawString("COURAGE SHAPED HISTORY.", 68, 190);
         g2.setColor(Theme.INK);
         g2.setFont(new Font("SansSerif", Font.PLAIN, 16));
-        g2.drawString("Take your place in the story of Adwa.", 68, 220);
+        g2.drawString("Choose a chapter in Ethiopia's history.", 68, 220);
 
-        drawStageCard(g2);
+        drawStageCard(g2, STAGE_ONE_BUTTON, "STAGE 01", "THE BATTLE OF ADWA",
+                "Adwa victory. March 1, 1896.", "CLICK TO ENTER  >");
+        drawStageCard(g2, STAGE_TWO_BUTTON, "STAGE 02", "THE BATTLE OF MEKDELA",
+                "Mountain fortress. April 1868.", "CLICK TO ENTER  >");
         drawHintButton(g2);
         drawFullscreenButton(g2);
         if (hintsVisible) {
@@ -233,25 +242,26 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         }
     }
 
-    private void drawStageCard(Graphics2D g2) {
+    private void drawStageCard(Graphics2D g2, Rectangle bounds, String stage,
+            String title, String detail, String action) {
         g2.setColor(new Color(255, 250, 235, 242));
-        g2.fillRoundRect(STAGE_BUTTON.x, STAGE_BUTTON.y, STAGE_BUTTON.width, STAGE_BUTTON.height, 24, 24);
+        g2.fillRoundRect(bounds.x, bounds.y, bounds.width, bounds.height, 24, 24);
         g2.setColor(Theme.GOLD);
-        g2.drawRoundRect(STAGE_BUTTON.x, STAGE_BUTTON.y, STAGE_BUTTON.width, STAGE_BUTTON.height, 24, 24);
+        g2.drawRoundRect(bounds.x, bounds.y, bounds.width, bounds.height, 24, 24);
 
         g2.setColor(Theme.RED);
         g2.setFont(new Font("SansSerif", Font.BOLD, 14));
-        g2.drawString("STAGE 01", 190, 294);
+        g2.drawString(stage, bounds.x + 24, 294);
         g2.setColor(Theme.INK);
-        g2.setFont(new Font("SansSerif", Font.BOLD, 30));
-        g2.drawString("THE BATTLE OF ADWA", 190, 334);
+        g2.setFont(new Font("SansSerif", Font.BOLD, 19));
+        g2.drawString(title, bounds.x + 24, 334);
         g2.setFont(new Font("SansSerif", Font.PLAIN, 16));
-        g2.drawString("Ethiopia's defining victory. March 1, 1896.", 190, 366);
+        g2.drawString(detail, bounds.x + 24, 366);
         g2.setColor(Theme.RED);
-        g2.fillRoundRect(190, 382, 190, 28, 14, 14);
+        g2.fillRoundRect(bounds.x + 24, 382, 190, 28, 14, 14);
         g2.setColor(Color.WHITE);
         g2.setFont(new Font("SansSerif", Font.BOLD, 13));
-        g2.drawString("CLICK TO ENTER  >", 208, 401);
+        g2.drawString(action, bounds.x + 42, 401);
     }
 
     private void drawHintButton(Graphics2D g2) {
@@ -313,7 +323,10 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
 
         g2.setColor(Theme.INK);
         g2.setFont(new Font("SansSerif", Font.BOLD, 15));
-        g2.drawString("ETHRONA  |  " + LevelOneAdwa.STAGE_TITLE, 24, 30);
+        String stageTitle = currentLevel == 1
+                ? LevelOneAdwa.STAGE_TITLE
+                : LevelTwoMekdela.STAGE_TITLE;
+        g2.drawString("ETHRONA  |  " + stageTitle, 24, 30);
 
         // Player HP bar
         int barX = 20;
@@ -371,7 +384,10 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         drawResultBackdrop(g2);
         g2.setColor(Theme.RED);
         g2.setFont(new Font("SansSerif", Font.BOLD, 30));
-        drawWrappedText(g2, "STAGE 01 CLEAR - ADWA CHRONICLE COMPLETE", 60, 82, 36, 820);
+        String clearTitle = currentLevel == 1
+                ? "STAGE 01 CLEAR - ADWA CHRONICLE COMPLETE"
+                : "STAGE 02 CLEAR - MEKDELA CHRONICLE COMPLETE";
+        drawWrappedText(g2, clearTitle, 60, 82, 36, 820);
 
         g2.setColor(Theme.INK);
         g2.setFont(new Font("SansSerif", Font.PLAIN, 16));
@@ -497,7 +513,9 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
             return true;
         }
         if (state == State.INTRO) {
-            return HINT_BUTTON.contains(point) || STAGE_BUTTON.contains(point);
+            return HINT_BUTTON.contains(point)
+                    || STAGE_ONE_BUTTON.contains(point)
+                    || STAGE_TWO_BUTTON.contains(point);
         }
         return (state == State.LEVEL_CLEAR || state == State.GAME_OVER)
                 && (HOME_BUTTON.contains(point) || REPLAY_BUTTON.contains(point));
@@ -515,12 +533,14 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         } else if (state == State.INTRO && HINT_BUTTON.contains(point)) {
             hintsVisible = !hintsVisible;
             repaint();
-        } else if (state == State.INTRO && STAGE_BUTTON.contains(point)) {
-            startLevelOne();
+        } else if (state == State.INTRO && STAGE_ONE_BUTTON.contains(point)) {
+            startLevel(1);
+        } else if (state == State.INTRO && STAGE_TWO_BUTTON.contains(point)) {
+            startLevel(2);
         } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && HOME_BUTTON.contains(point)) {
             returnHome();
         } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && REPLAY_BUTTON.contains(point)) {
-            startLevelOne();
+            startLevel(currentLevel);
         }
     }
 
@@ -530,8 +550,8 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         }
     }
 
-    private void startLevelOne() {
-        loadLevelOne();
+    private void startLevel(int level) {
+        loadLevel(level);
         hintsVisible = false;
         hintHovered = false;
         leftPressed = false;
@@ -541,7 +561,7 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     }
 
     private void returnHome() {
-        loadLevelOne();
+        loadLevel(1);
         hintsVisible = false;
         hintHovered = false;
         leftPressed = false;
@@ -563,13 +583,13 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
             return;
         }
         if (state == State.INTRO && code == KeyEvent.VK_ENTER) {
-            startLevelOne();
+            startLevel(1);
         } else if (state == State.PLAYING) {
             if (code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT) leftPressed = true;
             if (code == KeyEvent.VK_D || code == KeyEvent.VK_RIGHT) rightPressed = true;
             if (code == KeyEvent.VK_SPACE || code == KeyEvent.VK_J) handleAttack();
         } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && code == KeyEvent.VK_R) {
-            startLevelOne();
+            startLevel(currentLevel);
         } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && code == KeyEvent.VK_ESCAPE) {
             returnHome();
         }
