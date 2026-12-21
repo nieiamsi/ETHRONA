@@ -1,8 +1,10 @@
 package game;
 
+
 import levels.LevelOneAdwa;
-import levels.LevelThreeMetema;
 import levels.LevelTwoMekdela;
+import levels.LevelThreeMetema;
+import levels.LevelFourGundetGura;
 import model.Enemy;
 import model.HistoryFact;
 import model.Player;
@@ -40,9 +42,10 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     private static final Rectangle HINTS_PANEL = new Rectangle(570, 110, 340, 220);
     private static final Rectangle HINT_BUTTON = new Rectangle(796, 28, 64, 64);
     private static final Rectangle FULLSCREEN_BUTTON = new Rectangle(876, 28, 64, 64);
-    private static final Rectangle STAGE_ONE_BUTTON = new Rectangle(55, 252, 270, 172);
-    private static final Rectangle STAGE_TWO_BUTTON = new Rectangle(345, 252, 270, 172);
-    private static final Rectangle STAGE_THREE_BUTTON = new Rectangle(635, 252, 270, 172);
+    private static final Rectangle STAGE_ONE_BUTTON = new Rectangle(32, 252, 215, 172);
+    private static final Rectangle STAGE_TWO_BUTTON = new Rectangle(259, 252, 215, 172);
+    private static final Rectangle STAGE_THREE_BUTTON = new Rectangle(486, 252, 215, 172);
+    private static final Rectangle STAGE_FOUR_BUTTON = new Rectangle(713, 252, 215, 172);
     private static final Rectangle HOME_BUTTON = new Rectangle(170, 432, 250, 54);
     private static final Rectangle REPLAY_BUTTON = new Rectangle(540, 432, 250, 54);
 
@@ -114,8 +117,10 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
             enemies = LevelOneAdwa.createEnemies(GROUND_Y);
         } else if (level == 2) {
             enemies = LevelTwoMekdela.createEnemies(GROUND_Y);
-        } else {
+        } else if (level == 3) {
             enemies = LevelThreeMetema.createEnemies(GROUND_Y);
+        } else {
+            enemies = LevelFourGundetGura.createEnemies(GROUND_Y);
         }
     }
 
@@ -243,6 +248,8 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
                 "Mountain fortress. April 1868.", "CLICK TO ENTER  >");
         drawStageCard(g2, STAGE_THREE_BUTTON, "STAGE 03", "THE BATTLE OF METEMA",
                 "Frontier war. March 1889.", "CLICK TO ENTER  >");
+        drawStageCard(g2, STAGE_FOUR_BUTTON, "STAGE 04", "GUNDET & GURA",
+                "Egypt defeated. 1875-1876.", "CLICK TO ENTER  >");
         drawHintButton(g2);
         drawFullscreenButton(g2);
         if (hintsVisible) {
@@ -250,7 +257,7 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         }
     }
 
-    /** Draws text, shrinking the font until it fits maxWidth (keeps the three stage cards tidy). */
+    /** Draws text, shrinking the font until it fits maxWidth (keeps the four stage cards tidy). */
     private void drawFitted(Graphics2D g2, String text, int style, int size, int x, int y, int maxWidth) {
         g2.setFont(new Font("SansSerif", style, size));
         while (size > 10 && g2.getFontMetrics().stringWidth(text) > maxWidth) {
@@ -274,10 +281,11 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         drawFitted(g2, title, Font.BOLD, 19, bounds.x + 24, 334, bounds.width - 40);
         drawFitted(g2, detail, Font.PLAIN, 16, bounds.x + 24, 366, bounds.width - 40);
         g2.setColor(Theme.RED);
-        g2.fillRoundRect(bounds.x + 24, 382, 190, 28, 14, 14);
+        g2.fillRoundRect(bounds.x + 24, 382, bounds.width - 48, 28, 14, 14);
         g2.setColor(Color.WHITE);
         g2.setFont(new Font("SansSerif", Font.BOLD, 13));
-        g2.drawString(action, bounds.x + 42, 401);
+        int actionW = g2.getFontMetrics().stringWidth(action);
+        g2.drawString(action, bounds.x + 24 + (bounds.width - 48 - actionW) / 2, 401);
     }
 
     private void drawHintButton(Graphics2D g2) {
@@ -341,7 +349,9 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         g2.setFont(new Font("SansSerif", Font.BOLD, 15));
         String stageTitle = currentLevel == 1
                 ? LevelOneAdwa.STAGE_TITLE
-                : currentLevel == 2 ? LevelTwoMekdela.STAGE_TITLE : LevelThreeMetema.STAGE_TITLE;
+                : currentLevel == 2 ? LevelTwoMekdela.STAGE_TITLE
+                : currentLevel == 3 ? LevelThreeMetema.STAGE_TITLE
+                : LevelFourGundetGura.STAGE_TITLE;
         g2.drawString("ETHRONA  |  " + stageTitle, 24, 30);
 
         // Player HP bar
@@ -404,7 +414,9 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
                 ? "STAGE 01 CLEAR - ADWA CHRONICLE COMPLETE"
                 : currentLevel == 2
                         ? "STAGE 02 CLEAR - MEKDELA CHRONICLE COMPLETE"
-                        : "STAGE 03 CLEAR - METEMA CHRONICLE COMPLETE";
+                        : currentLevel == 3
+                                ? "STAGE 03 CLEAR - METEMA CHRONICLE COMPLETE"
+                                : "STAGE 04 CLEAR - GUNDET & GURA CHRONICLE COMPLETE";
         drawWrappedText(g2, clearTitle, 60, 82, 36, 820);
 
         g2.setColor(Theme.INK);
@@ -534,7 +546,8 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
             return HINT_BUTTON.contains(point)
                     || STAGE_ONE_BUTTON.contains(point)
                     || STAGE_TWO_BUTTON.contains(point)
-                    || STAGE_THREE_BUTTON.contains(point);
+                    || STAGE_THREE_BUTTON.contains(point)
+                    || STAGE_FOUR_BUTTON.contains(point);
         }
         return (state == State.LEVEL_CLEAR || state == State.GAME_OVER)
                 && (HOME_BUTTON.contains(point) || REPLAY_BUTTON.contains(point));
@@ -558,6 +571,8 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
             startLevel(2);
         } else if (state == State.INTRO && STAGE_THREE_BUTTON.contains(point)) {
             startLevel(3);
+        } else if (state == State.INTRO && STAGE_FOUR_BUTTON.contains(point)) {
+            startLevel(4);
         } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && HOME_BUTTON.contains(point)) {
             returnHome();
         } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && REPLAY_BUTTON.contains(point)) {
@@ -609,6 +624,8 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
             startLevel(2);
         } else if (state == State.INTRO && code == KeyEvent.VK_3) {
             startLevel(3);
+        } else if (state == State.INTRO && code == KeyEvent.VK_4) {
+            startLevel(4);
         } else if (state == State.PLAYING) {
             if (code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT) leftPressed = true;
             if (code == KeyEvent.VK_D || code == KeyEvent.VK_RIGHT) rightPressed = true;
