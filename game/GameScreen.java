@@ -1,6 +1,6 @@
 
 package game;
-
+import levels.LevelSixEmbabo;
 import levels.LevelFiveOgaden;
 import levels.LevelFourGundetGura;
 import levels.LevelOneAdwa;
@@ -43,9 +43,12 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     private static final Rectangle HINTS_PANEL = new Rectangle(570, 110, 340, 220);
     private static final Rectangle HINT_BUTTON = new Rectangle(796, 28, 64, 64);
     private static final Rectangle FULLSCREEN_BUTTON = new Rectangle(876, 28, 64, 64);
-    private static final Rectangle STAGE_ONE_BUTTON = new Rectangle(16, 252, 176, 172);
-    private static final Rectangle STAGE_TWO_BUTTON = new Rectangle(204, 252, 176, 172);
-    private static final Rectangle STAGE_THREE_BUTTON = new Rectangle(392, 252, 176, 172);
+    private static final Rectangle STAGE_ONE_BUTTON = new Rectangle(16, 252, 148, 172);
+private static final Rectangle STAGE_TWO_BUTTON = new Rectangle(172, 252, 148, 172);
+private static final Rectangle STAGE_THREE_BUTTON = new Rectangle(328, 252, 148, 172);
+private static final Rectangle STAGE_FOUR_BUTTON = new Rectangle(484, 252, 148, 172);
+private static final Rectangle STAGE_FIVE_BUTTON = new Rectangle(640, 252, 148, 172);
+private static final Rectangle STAGE_SIX_BUTTON = new Rectangle(796, 252, 148, 172);
     private static final Rectangle STAGE_FOUR_BUTTON = new Rectangle(580, 252, 176, 172);
     private static final Rectangle STAGE_FIVE_BUTTON = new Rectangle(768, 252, 176, 172);
     private static final Rectangle HOME_BUTTON = new Rectangle(170, 432, 250, 54);
@@ -109,27 +112,32 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     }
 
     private void loadLevel(int level) {
-        currentLevel = level;
-        player.reset(120, GROUND_Y);
-        player.setTank(false);
-        introTicks = level == 5 ? 180 : 0; // about 3 seconds
-        elapsedTicks = 0;
-        unlockedFacts.clear();
-        combatEffects.clear();
-        activeBannerFact = null;
-        bannerTicks = 0;
-        if (level == 1) {
-            enemies = LevelOneAdwa.createEnemies(GROUND_Y);
-        } else if (level == 2) {
-            enemies = LevelTwoMekdela.createEnemies(GROUND_Y);
-        } else if (level == 3) {
-            enemies = LevelThreeMetema.createEnemies(GROUND_Y);
-        } else if (level == 5) {
-            enemies = LevelFiveOgaden.createEnemies(GROUND_Y);
-        } else {
-            enemies = LevelFourGundetGura.createEnemies(GROUND_Y);
-        }
+    currentLevel = level;
+    player.reset(120, GROUND_Y);
+    player.setTank(false);
+
+    introTicks = level == 5 ? 180 : 0;
+    elapsedTicks = 0;
+
+    unlockedFacts.clear();
+    combatEffects.clear();
+    activeBannerFact = null;
+    bannerTicks = 0;
+
+    if (level == 1) {
+        enemies = LevelOneAdwa.createEnemies(GROUND_Y);
+    } else if (level == 2) {
+        enemies = LevelTwoMekdela.createEnemies(GROUND_Y);
+    } else if (level == 3) {
+        enemies = LevelThreeMetema.createEnemies(GROUND_Y);
+    } else if (level == 4) {
+        enemies = LevelFourGundetGura.createEnemies(GROUND_Y);
+    } else if (level == 5) {
+        enemies = LevelFiveOgaden.createEnemies(GROUND_Y);
+    } else if (level == 6) {
+        enemies = LevelSixEmbabo.createEnemies(GROUND_Y);
     }
+}
 
     @Override
     public void actionPerformed(ActionEvent e) {
@@ -266,6 +274,10 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
                 "Egypt defeated. 1875-1876.", "CLICK TO ENTER  >");
         drawStageCard(g2, STAGE_FIVE_BUTTON, "STAGE 05", "THE OGADEN WAR",
                 "Ogaden held. 1977-1978.", "CLICK TO ENTER  >");
+drawStageCard(g2, STAGE_SIX_BUTTON, "STAGE 06",
+        "BATTLE OF EMBABO",
+        "Ethiopian history. 1882.",
+        "CLICK TO ENTER  >");
         drawHintButton(g2);
         drawFullscreenButton(g2);
         if (hintsVisible) {
@@ -363,12 +375,14 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
 
         g2.setColor(Theme.INK);
         g2.setFont(new Font("SansSerif", Font.BOLD, 15));
-        String stageTitle = currentLevel == 1
-                ? LevelOneAdwa.STAGE_TITLE
-                : currentLevel == 2 ? LevelTwoMekdela.STAGE_TITLE
-                : currentLevel == 3 ? LevelThreeMetema.STAGE_TITLE
-                : currentLevel == 4 ? LevelFourGundetGura.STAGE_TITLE
-                : LevelFiveOgaden.STAGE_TITLE;
+
+String stageTitle = currentLevel == 1
+        ? LevelOneAdwa.STAGE_TITLE
+        : currentLevel == 2 ? LevelTwoMekdela.STAGE_TITLE
+        : currentLevel == 3 ? LevelThreeMetema.STAGE_TITLE
+        : currentLevel == 4 ? LevelFourGundetGura.STAGE_TITLE
+        : currentLevel == 5 ? LevelFiveOgaden.STAGE_TITLE
+        : LevelSixEmbabo.STAGE_TITLE;
         g2.drawString("ETHRONA  |  " + stageTitle, 24, 30);
 
         // Player HP bar
@@ -434,15 +448,17 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         drawResultBackdrop(g2);
         g2.setColor(Theme.RED);
         g2.setFont(new Font("SansSerif", Font.BOLD, 30));
-        String clearTitle = currentLevel == 1
-                ? "STAGE 01 CLEAR - ADWA CHRONICLE COMPLETE"
-                : currentLevel == 2
-                        ? "STAGE 02 CLEAR - MEKDELA CHRONICLE COMPLETE"
-                        : currentLevel == 3
-                                ? "STAGE 03 CLEAR - METEMA CHRONICLE COMPLETE"
-                                : currentLevel == 4
-                                        ? "STAGE 04 CLEAR - GUNDET & GURA CHRONICLE COMPLETE"
-                                        : "STAGE 05 CLEAR - OGADEN CHRONICLE COMPLETE";
+        String clearTitle = currentLevel == 1                            
+        ? "STAGE 01 CLEAR - ADWA CHRONICLE COMPLETE"
+        : currentLevel == 2
+        ? "STAGE 02 CLEAR - MEKDELA CHRONICLE COMPLETE"
+        : currentLevel == 3
+        ? "STAGE 03 CLEAR - METEMA CHRONICLE COMPLETE"
+        : currentLevel == 4
+        ? "STAGE 04 CLEAR - GUNDET & GURA CHRONICLE COMPLETE"
+        : currentLevel == 5
+        ? "STAGE 05 CLEAR - OGADEN CHRONICLE COMPLETE"
+        : "STAGE 06 CLEAR - EMBABO CHRONICLE COMPLETE";
         drawWrappedText(g2, clearTitle, 60, 82, 36, 820);
 
         g2.setColor(Theme.INK);
@@ -574,7 +590,11 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
                     || STAGE_TWO_BUTTON.contains(point)
                     || STAGE_THREE_BUTTON.contains(point)
                     || STAGE_FOUR_BUTTON.contains(point)
-                    || STAGE_FIVE_BUTTON.contains(point);
+                    || STAGE_FIVE_BUTTON.contains(point)
+                    ||
+ STAGE_SIX_BUTTON.contains(point);                   
+;
+
         }
         return (state == State.LEVEL_CLEAR || state == State.GAME_OVER)
                 && (HOME_BUTTON.contains(point) || REPLAY_BUTTON.contains(point));
@@ -600,9 +620,11 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
             startLevel(3);
         } else if (state == State.INTRO && STAGE_FOUR_BUTTON.contains(point)) {
             startLevel(4);
-        } else if (state == State.INTRO && STAGE_FIVE_BUTTON.contains(point)) {
-            startLevel(5);
-        } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && HOME_BUTTON.contains(point)) {
+        }  else if (state == State.INTRO && STAGE_FIVE_BUTTON.contains(point)) {
+    startLevel(5);
+} else if (state == State.INTRO && STAGE_SIX_BUTTON.contains(point)) {
+    startLevel(6);
+}    } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && HOME_BUTTON.contains(point)) {
             returnHome();
         } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && REPLAY_BUTTON.contains(point)) {
             startLevel(currentLevel);
@@ -655,8 +677,11 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
             startLevel(3);
         } else if (state == State.INTRO && code == KeyEvent.VK_4) {
             startLevel(4);
-        } else if (state == State.INTRO && code == KeyEvent.VK_5) {
-            startLevel(5);
+        }  else if (state == State.INTRO && code == KeyEvent.VK_5){
+           startLevel(5);}
+ else if (state == State.INTRO && code == KeyEvent.VK_6) {
+    startLevel(6);
+}       
         } else if (state == State.PLAYING) {
             if (code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT) leftPressed = true;
             if (code == KeyEvent.VK_D || code == KeyEvent.VK_RIGHT) rightPressed = true;
