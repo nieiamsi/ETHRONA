@@ -18,6 +18,7 @@ public class Player {
     private int hurtTimer = 0;
     private int walkCycle = 0;
     private boolean facingRight = true;
+    private boolean tank = false;
 
     public Player(int startX, int groundY) {
         this.x = startX;
@@ -32,6 +33,10 @@ public class Player {
         this.hurtTimer = 0;
         this.walkCycle = 0;
         this.facingRight = true;
+    }
+
+    public void setTank(boolean tank) {
+        this.tank = tank;
     }
 
     public void move(boolean leftPressed, boolean rightPressed, int screenWidth) {
@@ -68,9 +73,10 @@ public class Player {
             return null;
         }
         attackTimer = 14;
+        int reach = tank ? 90 : 46; // the cannon reaches farther
         return facingRight
-                ? new Rectangle(x + width, y + 12, 46, 44)
-                : new Rectangle(x - 46, y + 12, 46, 44);
+                ? new Rectangle(x + width, y + 12, reach, 44)
+                : new Rectangle(x - reach, y + 12, reach, 44);
     }
 
     public boolean takeDamage(int amount, boolean fromRight) {
@@ -83,7 +89,41 @@ public class Player {
         return true;
     }
 
+    private void drawTank(Graphics2D g2) {
+        Color body = hurtTimer > 0 ? Color.WHITE : Theme.PLAYER;
+        // Cannon, with a flash when firing
+        g2.setColor(Theme.PLAYER_DARK);
+        g2.fillRect(facingRight ? x + 34 : x - 30, y + 29, 40, 7);
+        if (attackTimer > 0) {
+            g2.setColor(Theme.IMPACT);
+            g2.fillOval(facingRight ? x + 72 : x - 46, y + 23, 18, 18);
+        }
+        // Soldier riding in the hatch
+        g2.setColor(body);
+        g2.fillRoundRect(x + 13, y + 6, 18, 22, 8, 8);
+        g2.setColor(new Color(217, 160, 120));
+        g2.fillOval(x + 13, y - 10, 18, 18);
+        g2.setColor(Theme.RED);
+        g2.fillRect(x + 13, y - 6, 18, 4);
+        g2.setColor(Color.BLACK);
+        g2.fillOval(facingRight ? x + 25 : x + 16, y - 2, 3, 3);
+        // Turret, hull, tracks and wheels
+        g2.setColor(body);
+        g2.fillRoundRect(x + 6, y + 22, 32, 22, 12, 12);
+        g2.fillRoundRect(x - 8, y + 40, 60, 18, 8, 8);
+        g2.setColor(Theme.INK);
+        g2.fillRoundRect(x - 12, y + 52, 68, 16, 16, 16);
+        g2.setColor(Theme.GOLD);
+        for (int i = 0; i < 4; i++) {
+            g2.fillOval(x - 6 + i * 16, y + 56, 8, 8);
+        }
+    }
+
     public void draw(Graphics2D g2) {
+        if (tank) {
+            drawTank(g2);
+            return;
+        }
         Color suitColor = hurtTimer > 0 ? Color.WHITE : Theme.PLAYER;
         Color limbColor = hurtTimer > 0 ? new Color(254, 202, 202) : Theme.PLAYER_DARK;
         Color skinColor = new Color(217, 160, 120);
