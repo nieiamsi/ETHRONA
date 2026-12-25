@@ -26,6 +26,8 @@ public class Enemy {
     private int activeStrikeTimer = 0;
     private int hitFlashTimer = 0;
 
+    private boolean rifle = false;
+
     private final HistoryFact factOnDefeat;
 
     public Enemy(String name, int startX, int groundY, HistoryFact factOnDefeat) {
@@ -33,6 +35,10 @@ public class Enemy {
         this.x = startX;
         this.y = groundY - height;
         this.factOnDefeat = factOnDefeat;
+    }
+
+    public void giveRifle() {
+        rifle = true;
     }
 
     public void update(int playerCenterX, int minX, int maxX) {
@@ -68,9 +74,9 @@ public class Enemy {
 
         // Engage when within aggro range; strike when close
         if (distance < 340) {
-            if (distance <= 62 && attackCooldown == 0) {
+            if (distance <= (rifle ? 200 : 62) && attackCooldown == 0) {
                 windupTimer = 22; // Clear telegraph before striking
-            } else if (distance > 54) {
+            } else if (distance > (rifle ? 190 : 54)) {
                 int step = facingLeft ? -2 : 2;
                 x = Math.max(minX, Math.min(maxX - width, x + step));
                 walkCycle += 10;
@@ -86,9 +92,10 @@ public class Enemy {
         if (!alive || activeStrikeTimer <= 0) {
             return null;
         }
+        int reach = rifle ? 200 : 42;
         return facingLeft
-                ? new Rectangle(x - 42, y + 14, 42, 40)
-                : new Rectangle(x + width, y + 14, 42, 40);
+                ? new Rectangle(x - reach, y + 14, reach, 40)
+                : new Rectangle(x + width, y + 14, reach, 40);
     }
 
     public boolean takeHit(boolean knockedRight) {
@@ -97,8 +104,10 @@ public class Enemy {
         }
         hp--;
         hitFlashTimer = 10;
-        windupTimer = 0;
-        activeStrikeTimer = 0;
+        if (!rifle) { // a rifleman who is aiming still fires
+            windupTimer = 0;
+            activeStrikeTimer = 0;
+        }
         x += knockedRight ? 18 : -18;
         if (hp <= 0) {
             alive = false;
@@ -164,6 +173,17 @@ public class Enemy {
             int handX = facingLeft ? shoulderX - 8 : shoulderX + 8;
             g2.setColor(skinColor);
             g2.drawLine(shoulderX, shoulderY, handX, shoulderY + 10);
+        }
+
+        if (rifle) {
+            int dir = facingLeft ? -1 : 1;
+            g2.setColor(Color.DARK_GRAY);
+            g2.drawLine(headCenterX, y + 30, headCenterX + dir * 30, y + 30);
+            if (activeStrikeTimer > 0) { // bullet trail
+                g2.setStroke(new BasicStroke(2f));
+                g2.setColor(Theme.GOLD);
+                g2.drawLine(headCenterX + dir * 34, y + 30, headCenterX + dir * 200, y + 30);
+            }
         }
 
         g2.setStroke(oldStroke);
