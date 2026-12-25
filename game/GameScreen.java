@@ -1,11 +1,11 @@
-
 package game;
-import levels.LevelSixEmbabo;
-import levels.LevelFiveOgaden;
-import levels.LevelFourGundetGura;
+
 import levels.LevelOneAdwa;
-import levels.LevelThreeMetema;
 import levels.LevelTwoMekdela;
+import levels.LevelThreeMetema;
+import levels.LevelFourGundetGura;
+import levels.LevelFiveOgaden;
+import levels.LevelSixEmbabo;
 import model.Enemy;
 import model.HistoryFact;
 import model.Player;
@@ -16,13 +16,13 @@ import javax.swing.Timer;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Composite;
-import java.awt.Dimension;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GradientPaint;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
@@ -40,17 +40,19 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     private static final int WIDTH = 960;
     private static final int HEIGHT = 540;
     private static final int GROUND_Y = 410;
+
     private static final Rectangle HINTS_PANEL = new Rectangle(570, 110, 340, 220);
     private static final Rectangle HINT_BUTTON = new Rectangle(796, 28, 64, 64);
     private static final Rectangle FULLSCREEN_BUTTON = new Rectangle(876, 28, 64, 64);
+
+    // Six stage cards in order, left to right (1 -> 6)
     private static final Rectangle STAGE_ONE_BUTTON = new Rectangle(16, 252, 148, 172);
-private static final Rectangle STAGE_TWO_BUTTON = new Rectangle(172, 252, 148, 172);
-private static final Rectangle STAGE_THREE_BUTTON = new Rectangle(328, 252, 148, 172);
-private static final Rectangle STAGE_FOUR_BUTTON = new Rectangle(484, 252, 148, 172);
-private static final Rectangle STAGE_FIVE_BUTTON = new Rectangle(640, 252, 148, 172);
-private static final Rectangle STAGE_SIX_BUTTON = new Rectangle(796, 252, 148, 172);
-    private static final Rectangle STAGE_FOUR_BUTTON = new Rectangle(580, 252, 176, 172);
-    private static final Rectangle STAGE_FIVE_BUTTON = new Rectangle(768, 252, 176, 172);
+    private static final Rectangle STAGE_TWO_BUTTON = new Rectangle(172, 252, 148, 172);
+    private static final Rectangle STAGE_THREE_BUTTON = new Rectangle(328, 252, 148, 172);
+    private static final Rectangle STAGE_FOUR_BUTTON = new Rectangle(484, 252, 148, 172);
+    private static final Rectangle STAGE_FIVE_BUTTON = new Rectangle(640, 252, 148, 172);
+    private static final Rectangle STAGE_SIX_BUTTON = new Rectangle(796, 252, 148, 172);
+
     private static final Rectangle HOME_BUTTON = new Rectangle(170, 432, 250, 54);
     private static final Rectangle REPLAY_BUTTON = new Rectangle(540, 432, 250, 54);
 
@@ -112,32 +114,32 @@ private static final Rectangle STAGE_SIX_BUTTON = new Rectangle(796, 252, 148, 1
     }
 
     private void loadLevel(int level) {
-    currentLevel = level;
-    player.reset(120, GROUND_Y);
-    player.setTank(false);
+        currentLevel = level;
+        player.reset(120, GROUND_Y);
+        player.setTank(false);
 
-    introTicks = level == 5 ? 180 : 0;
-    elapsedTicks = 0;
+        introTicks = level == 5 ? 180 : 0;
+        elapsedTicks = 0;
 
-    unlockedFacts.clear();
-    combatEffects.clear();
-    activeBannerFact = null;
-    bannerTicks = 0;
+        unlockedFacts.clear();
+        combatEffects.clear();
+        activeBannerFact = null;
+        bannerTicks = 0;
 
-    if (level == 1) {
-        enemies = LevelOneAdwa.createEnemies(GROUND_Y);
-    } else if (level == 2) {
-        enemies = LevelTwoMekdela.createEnemies(GROUND_Y);
-    } else if (level == 3) {
-        enemies = LevelThreeMetema.createEnemies(GROUND_Y);
-    } else if (level == 4) {
-        enemies = LevelFourGundetGura.createEnemies(GROUND_Y);
-    } else if (level == 5) {
-        enemies = LevelFiveOgaden.createEnemies(GROUND_Y);
-    } else if (level == 6) {
-        enemies = LevelSixEmbabo.createEnemies(GROUND_Y);
+        if (level == 1) {
+            enemies = LevelOneAdwa.createEnemies(GROUND_Y);
+        } else if (level == 2) {
+            enemies = LevelTwoMekdela.createEnemies(GROUND_Y);
+        } else if (level == 3) {
+            enemies = LevelThreeMetema.createEnemies(GROUND_Y);
+        } else if (level == 4) {
+            enemies = LevelFourGundetGura.createEnemies(GROUND_Y);
+        } else if (level == 5) {
+            enemies = LevelFiveOgaden.createEnemies(GROUND_Y);
+        } else if (level == 6) {
+            enemies = LevelSixEmbabo.createEnemies(GROUND_Y);
+        }
     }
-}
 
     @Override
     public void actionPerformed(ActionEvent e) {
@@ -264,20 +266,19 @@ private static final Rectangle STAGE_SIX_BUTTON = new Rectangle(796, 252, 148, 1
         g2.setFont(new Font("SansSerif", Font.PLAIN, 16));
         g2.drawString("Choose a chapter in Ethiopia's history.", 68, 220);
 
-        drawStageCard(g2, STAGE_ONE_BUTTON, "STAGE 01", "THE BATTLE OF ADWA",
-                "Adwa victory. March 1, 1896.", "CLICK TO ENTER  >");
-        drawStageCard(g2, STAGE_TWO_BUTTON, "STAGE 02", "THE BATTLE OF MEKDELA",
-                "Mountain fortress. April 1868.", "CLICK TO ENTER  >");
-        drawStageCard(g2, STAGE_THREE_BUTTON, "STAGE 03", "THE BATTLE OF METEMA",
-                "Frontier war. March 1889.", "CLICK TO ENTER  >");
+        drawStageCard(g2, STAGE_ONE_BUTTON, "STAGE 01", "BATTLE OF ADWA",
+                "March 1, 1896", "ENTER  >");
+        drawStageCard(g2, STAGE_TWO_BUTTON, "STAGE 02", "BATTLE OF MEKDELA",
+                "April 1868", "ENTER  >");
+        drawStageCard(g2, STAGE_THREE_BUTTON, "STAGE 03", "BATTLE OF METEMA",
+                "March 1889", "ENTER  >");
         drawStageCard(g2, STAGE_FOUR_BUTTON, "STAGE 04", "GUNDET & GURA",
-                "Egypt defeated. 1875-1876.", "CLICK TO ENTER  >");
+                "1875-1876", "ENTER  >");
         drawStageCard(g2, STAGE_FIVE_BUTTON, "STAGE 05", "THE OGADEN WAR",
-                "Ogaden held. 1977-1978.", "CLICK TO ENTER  >");
-drawStageCard(g2, STAGE_SIX_BUTTON, "STAGE 06",
-        "BATTLE OF EMBABO",
-        "Ethiopian history. 1882.",
-        "CLICK TO ENTER  >");
+                "1977-1978", "ENTER  >");
+        drawStageCard(g2, STAGE_SIX_BUTTON, "STAGE 06", "BATTLE OF EMBABO",
+                "1882", "ENTER  >");
+
         drawHintButton(g2);
         drawFullscreenButton(g2);
         if (hintsVisible) {
@@ -285,10 +286,10 @@ drawStageCard(g2, STAGE_SIX_BUTTON, "STAGE 06",
         }
     }
 
-    /** Draws text, shrinking the font until it fits maxWidth (keeps the four stage cards tidy). */
+    /** Draws text, shrinking the font until it fits maxWidth (keeps the stage cards tidy). */
     private void drawFitted(Graphics2D g2, String text, int style, int size, int x, int y, int maxWidth) {
         g2.setFont(new Font("SansSerif", style, size));
-        while (size > 10 && g2.getFontMetrics().stringWidth(text) > maxWidth) {
+        while (size > 8 && g2.getFontMetrics().stringWidth(text) > maxWidth) {
             size--;
             g2.setFont(new Font("SansSerif", style, size));
         }
@@ -297,6 +298,7 @@ drawStageCard(g2, STAGE_SIX_BUTTON, "STAGE 06",
 
     private void drawStageCard(Graphics2D g2, Rectangle bounds, String stage,
             String title, String detail, String action) {
+        int pad = 14;
         g2.setColor(new Color(255, 250, 235, 242));
         g2.fillRoundRect(bounds.x, bounds.y, bounds.width, bounds.height, 24, 24);
         g2.setColor(Theme.GOLD);
@@ -304,16 +306,16 @@ drawStageCard(g2, STAGE_SIX_BUTTON, "STAGE 06",
 
         g2.setColor(Theme.RED);
         g2.setFont(new Font("SansSerif", Font.BOLD, 14));
-        g2.drawString(stage, bounds.x + 24, 294);
+        g2.drawString(stage, bounds.x + pad, 294);
         g2.setColor(Theme.INK);
-        drawFitted(g2, title, Font.BOLD, 19, bounds.x + 24, 334, bounds.width - 40);
-        drawFitted(g2, detail, Font.PLAIN, 16, bounds.x + 24, 366, bounds.width - 40);
+        drawFitted(g2, title, Font.BOLD, 16, bounds.x + pad, 334, bounds.width - pad * 2);
+        drawFitted(g2, detail, Font.PLAIN, 15, bounds.x + pad, 366, bounds.width - pad * 2);
         g2.setColor(Theme.RED);
-        g2.fillRoundRect(bounds.x + 24, 382, bounds.width - 48, 28, 14, 14);
+        g2.fillRoundRect(bounds.x + pad, 382, bounds.width - pad * 2, 28, 14, 14);
         g2.setColor(Color.WHITE);
         g2.setFont(new Font("SansSerif", Font.BOLD, 13));
         int actionW = g2.getFontMetrics().stringWidth(action);
-        g2.drawString(action, bounds.x + 24 + (bounds.width - 48 - actionW) / 2, 401);
+        g2.drawString(action, bounds.x + pad + (bounds.width - pad * 2 - actionW) / 2, 401);
     }
 
     private void drawHintButton(Graphics2D g2) {
@@ -364,6 +366,28 @@ drawStageCard(g2, STAGE_SIX_BUTTON, "STAGE 06",
         g2.drawString("Click the bulb again to close.", x + 22, y + 196);
     }
 
+    private String getStageTitle() {
+        switch (currentLevel) {
+            case 1: return LevelOneAdwa.STAGE_TITLE;
+            case 2: return LevelTwoMekdela.STAGE_TITLE;
+            case 3: return LevelThreeMetema.STAGE_TITLE;
+            case 4: return LevelFourGundetGura.STAGE_TITLE;
+            case 5: return LevelFiveOgaden.STAGE_TITLE;
+            default: return LevelSixEmbabo.STAGE_TITLE;
+        }
+    }
+
+    private String getClearTitle() {
+        switch (currentLevel) {
+            case 1: return "STAGE 01 CLEAR - ADWA CHRONICLE COMPLETE";
+            case 2: return "STAGE 02 CLEAR - MEKDELA CHRONICLE COMPLETE";
+            case 3: return "STAGE 03 CLEAR - METEMA CHRONICLE COMPLETE";
+            case 4: return "STAGE 04 CLEAR - GUNDET & GURA CHRONICLE COMPLETE";
+            case 5: return "STAGE 05 CLEAR - OGADEN CHRONICLE COMPLETE";
+            default: return "STAGE 06 CLEAR - EMBABO CHRONICLE COMPLETE";
+        }
+    }
+
     private void drawArenaAndHud(Graphics2D g2) {
         drawScenery(g2);
 
@@ -375,15 +399,7 @@ drawStageCard(g2, STAGE_SIX_BUTTON, "STAGE 06",
 
         g2.setColor(Theme.INK);
         g2.setFont(new Font("SansSerif", Font.BOLD, 15));
-
-String stageTitle = currentLevel == 1
-        ? LevelOneAdwa.STAGE_TITLE
-        : currentLevel == 2 ? LevelTwoMekdela.STAGE_TITLE
-        : currentLevel == 3 ? LevelThreeMetema.STAGE_TITLE
-        : currentLevel == 4 ? LevelFourGundetGura.STAGE_TITLE
-        : currentLevel == 5 ? LevelFiveOgaden.STAGE_TITLE
-        : LevelSixEmbabo.STAGE_TITLE;
-        g2.drawString("ETHRONA  |  " + stageTitle, 24, 30);
+        g2.drawString("ETHRONA  |  " + getStageTitle(), 24, 30);
 
         // Player HP bar
         int barX = 20;
@@ -448,18 +464,7 @@ String stageTitle = currentLevel == 1
         drawResultBackdrop(g2);
         g2.setColor(Theme.RED);
         g2.setFont(new Font("SansSerif", Font.BOLD, 30));
-        String clearTitle = currentLevel == 1                            
-        ? "STAGE 01 CLEAR - ADWA CHRONICLE COMPLETE"
-        : currentLevel == 2
-        ? "STAGE 02 CLEAR - MEKDELA CHRONICLE COMPLETE"
-        : currentLevel == 3
-        ? "STAGE 03 CLEAR - METEMA CHRONICLE COMPLETE"
-        : currentLevel == 4
-        ? "STAGE 04 CLEAR - GUNDET & GURA CHRONICLE COMPLETE"
-        : currentLevel == 5
-        ? "STAGE 05 CLEAR - OGADEN CHRONICLE COMPLETE"
-        : "STAGE 06 CLEAR - EMBABO CHRONICLE COMPLETE";
-        drawWrappedText(g2, clearTitle, 60, 82, 36, 820);
+        drawWrappedText(g2, getClearTitle(), 60, 82, 36, 820);
 
         g2.setColor(Theme.INK);
         g2.setFont(new Font("SansSerif", Font.PLAIN, 16));
@@ -591,10 +596,7 @@ String stageTitle = currentLevel == 1
                     || STAGE_THREE_BUTTON.contains(point)
                     || STAGE_FOUR_BUTTON.contains(point)
                     || STAGE_FIVE_BUTTON.contains(point)
-                    ||
- STAGE_SIX_BUTTON.contains(point);                   
-;
-
+                    || STAGE_SIX_BUTTON.contains(point);
         }
         return (state == State.LEVEL_CLEAR || state == State.GAME_OVER)
                 && (HOME_BUTTON.contains(point) || REPLAY_BUTTON.contains(point));
@@ -620,11 +622,11 @@ String stageTitle = currentLevel == 1
             startLevel(3);
         } else if (state == State.INTRO && STAGE_FOUR_BUTTON.contains(point)) {
             startLevel(4);
-        }  else if (state == State.INTRO && STAGE_FIVE_BUTTON.contains(point)) {
-    startLevel(5);
-} else if (state == State.INTRO && STAGE_SIX_BUTTON.contains(point)) {
-    startLevel(6);
-}    } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && HOME_BUTTON.contains(point)) {
+        } else if (state == State.INTRO && STAGE_FIVE_BUTTON.contains(point)) {
+            startLevel(5);
+        } else if (state == State.INTRO && STAGE_SIX_BUTTON.contains(point)) {
+            startLevel(6);
+        } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && HOME_BUTTON.contains(point)) {
             returnHome();
         } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && REPLAY_BUTTON.contains(point)) {
             startLevel(currentLevel);
@@ -677,11 +679,10 @@ String stageTitle = currentLevel == 1
             startLevel(3);
         } else if (state == State.INTRO && code == KeyEvent.VK_4) {
             startLevel(4);
-        }  else if (state == State.INTRO && code == KeyEvent.VK_5){
-           startLevel(5);}
- else if (state == State.INTRO && code == KeyEvent.VK_6) {
-    startLevel(6);
-}       
+        } else if (state == State.INTRO && code == KeyEvent.VK_5) {
+            startLevel(5);
+        } else if (state == State.INTRO && code == KeyEvent.VK_6) {
+            startLevel(6);
         } else if (state == State.PLAYING) {
             if (code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT) leftPressed = true;
             if (code == KeyEvent.VK_D || code == KeyEvent.VK_RIGHT) rightPressed = true;
