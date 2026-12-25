@@ -1,4 +1,3 @@
-
 package levels;
 
 import java.util.ArrayList;
@@ -17,7 +16,6 @@ public class LevelSixEmbabo {
     // Enemies appear from left to right.
     // Each enemy introduces an important historical fact.
     public static List<Enemy> createEnemies(int groundY) {
-
         List<Enemy> enemies = new ArrayList<>();
 
         enemies.add(new Enemy(
