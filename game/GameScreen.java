@@ -55,7 +55,7 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     private static final int ENEMY_LANE_MAX_X = 890;
 
     private static final Rectangle HINTS_PANEL = new Rectangle(570, 110, 340, 220);
-    private static final Rectangle HINT_BUTTON = new Rectangle(796, 28, 64, 64);
+    private static final Rectangle HINT_BUTTON = new Rectangle(876, 28, 64, 64);
 
     // Six stage cards in order, left to right (1 -> 6)
     private static final Rectangle STAGE_ONE_BUTTON = new Rectangle(16, 252, 148, 172);
