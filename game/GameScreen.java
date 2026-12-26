@@ -5,7 +5,7 @@ import levels.LevelTwoMekdela;
 import levels.LevelThreeMetema;
 import levels.LevelFourGundetGura;
 import levels.LevelFiveOgaden;
-import levels.LevelSixEmbabo;
+import levels.LevelsixEmbabo;
 import model.Enemy;
 import model.HistoryFact;
 import model.Player;
@@ -137,7 +137,7 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         } else if (level == 5) {
             enemies = LevelFiveOgaden.createEnemies(GROUND_Y);
         } else if (level == 6) {
-            enemies = LevelSixEmbabo.createEnemies(GROUND_Y);
+            enemies = LevelsixEmbabo.createEnemies(GROUND_Y);
         }
     }
 
@@ -373,7 +373,7 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
             case 3: return LevelThreeMetema.STAGE_TITLE;
             case 4: return LevelFourGundetGura.STAGE_TITLE;
             case 5: return LevelFiveOgaden.STAGE_TITLE;
-            default: return LevelSixEmbabo.STAGE_TITLE;
+            default: return LevelsixEmbabo.STAGE_TITLE;
         }
     }
 

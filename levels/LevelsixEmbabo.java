@@ -5,12 +5,12 @@ import java.util.List;
 import model.Enemy;
 import model.HistoryFact;
 
-public class LevelSixEmbabo {
+public class LevelsixEmbabo {
 
     public static final String STAGE_TITLE =
             "STAGE 06 // BATTLE OF EMBABO (1882)";
 
-    private LevelSixEmbabo() {
+    private LevelsixEmbabo() {
     }
 
     // Enemies appear from left to right.
