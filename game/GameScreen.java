@@ -56,7 +56,6 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
 
     private static final Rectangle HINTS_PANEL = new Rectangle(570, 110, 340, 220);
     private static final Rectangle HINT_BUTTON = new Rectangle(796, 28, 64, 64);
-    private static final Rectangle FULLSCREEN_BUTTON = new Rectangle(876, 28, 64, 64);
 
     // Six stage cards in order, left to right (1 -> 6)
     private static final Rectangle STAGE_ONE_BUTTON = new Rectangle(16, 252, 148, 172);
@@ -81,7 +80,6 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
 
     private boolean hintsVisible;
     private boolean hintHovered;
-    private Runnable fullScreenToggle;
     private int currentLevel = 1;
     private int highestUnlockedLevel = 1;
 
@@ -149,10 +147,6 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
                 }
             }
         });
-    }
-
-    public void setFullScreenToggle(Runnable fullScreenToggle) {
-        this.fullScreenToggle = fullScreenToggle;
     }
 
     private void loadLevel(int level) {
@@ -379,7 +373,6 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
                 "1882", 6);
 
         drawHintButton(g2);
-        drawFullscreenButton(g2);
         if (hintsVisible) {
             drawHints(g2);
         }
@@ -450,18 +443,6 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         g2.drawLine(centerX - 4, HINT_BUTTON.y + 36, centerX + 4, HINT_BUTTON.y + 36);
         g2.setFont(new Font("SansSerif", Font.BOLD, 9));
         g2.drawString("HINTS", centerX - 14, HINT_BUTTON.y + 52);
-    }
-
-    private void drawFullscreenButton(Graphics2D g2) {
-        g2.setColor(new Color(255, 250, 235, 225));
-        g2.fillOval(FULLSCREEN_BUTTON.x, FULLSCREEN_BUTTON.y, FULLSCREEN_BUTTON.width, FULLSCREEN_BUTTON.height);
-        g2.setColor(Theme.INK);
-        g2.drawOval(FULLSCREEN_BUTTON.x, FULLSCREEN_BUTTON.y, FULLSCREEN_BUTTON.width, FULLSCREEN_BUTTON.height);
-        int left = FULLSCREEN_BUTTON.x + 21;
-        int top = FULLSCREEN_BUTTON.y + 17;
-        g2.drawRect(left, top, 22, 18);
-        g2.setFont(new Font("SansSerif", Font.BOLD, 9));
-        g2.drawString("F11", FULLSCREEN_BUTTON.x + 23, FULLSCREEN_BUTTON.y + 51);
     }
 
     private void drawHints(Graphics2D g2) {
@@ -576,7 +557,6 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         for (CombatEffect effect : combatEffects) {
             effect.draw(g2);
         }
-        drawFullscreenButton(g2);
     }
 
     private void drawLevelClear(Graphics2D g2) {
@@ -655,7 +635,6 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         drawScenery(g2);
         g2.setColor(new Color(255, 250, 235, 235));
         g2.fillRoundRect(32, 28, WIDTH - 64, HEIGHT - 56, 24, 24);
-        drawFullscreenButton(g2);
     }
 
     private void drawResultButtons(Graphics2D g2) {
@@ -725,9 +704,6 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     }
 
     private boolean isInteractivePoint(Point point) {
-        if (FULLSCREEN_BUTTON.contains(point)) {
-            return true;
-        }
         if (state == State.INTRO) {
             return HINT_BUTTON.contains(point)
                     || isUnlockedStageButton(point);
@@ -752,9 +728,7 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     private void handleMouseClick(MouseEvent event) {
         requestFocusInWindow();
         Point point = toCanvasPoint(event);
-        if (FULLSCREEN_BUTTON.contains(point)) {
-            toggleFullScreen();
-        } else if (state == State.INTRO && HINT_BUTTON.contains(point)) {
+        if (state == State.INTRO && HINT_BUTTON.contains(point)) {
             hintsVisible = !hintsVisible;
             repaint();
         } else if (state == State.INTRO && STAGE_ONE_BUTTON.contains(point)) {
@@ -773,12 +747,6 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
             returnHome();
         } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && REPLAY_BUTTON.contains(point)) {
             startLevel(currentLevel);
-        }
-    }
-
-    private void toggleFullScreen() {
-        if (fullScreenToggle != null) {
-            fullScreenToggle.run();
         }
     }
 
@@ -804,10 +772,6 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     @Override
     public void keyPressed(KeyEvent e) {
         int code = e.getKeyCode();
-        if (code == KeyEvent.VK_F11) {
-            toggleFullScreen();
-            return;
-        }
         if (state == State.INTRO && code == KeyEvent.VK_H) {
             hintsVisible = !hintsVisible;
             repaint();
