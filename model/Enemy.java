@@ -19,14 +19,13 @@ public class Enemy {
     private boolean alive = true;
     private boolean facingLeft = true;
     private int walkCycle = 0;
-
-    // Attack AI timers
-    private int attackCooldown = 45;
-    private int windupTimer = 0;
-    private int activeStrikeTimer = 0;
+    private int patrolDirection = 1;
+    private int patrolMinX;
+    private int patrolMaxX;
+    private int aimTimer;
+    private int fireCooldown;
+    private int muzzleFlashTimer;
     private int hitFlashTimer = 0;
-
-    private boolean rifle = false;
 
     private final HistoryFact factOnDefeat;
 
@@ -34,81 +33,76 @@ public class Enemy {
         this.name = name;
         this.x = startX;
         this.y = groundY - height;
+        this.patrolMinX = startX;
+        this.patrolMaxX = startX;
         this.factOnDefeat = factOnDefeat;
     }
 
-    public void giveRifle() {
-        rifle = true;
+    public void setPatrolArea(int minX, int maxX, int startX) {
+        patrolMinX = minX;
+        patrolMaxX = Math.max(minX, maxX);
+        x = Math.max(patrolMinX, Math.min(patrolMaxX, startX));
+        patrolDirection = 1;
+        facingLeft = false;
     }
 
-    public void update(int playerCenterX, int minX, int maxX) {
+    public boolean update(boolean playerExposed) {
         if (!alive) {
-            return;
+            return false;
         }
 
         if (hitFlashTimer > 0) {
             hitFlashTimer--;
         }
-
-        int myCenterX = x + width / 2;
-        int distance = Math.abs(playerCenterX - myCenterX);
-        facingLeft = playerCenterX < myCenterX;
-
-        if (activeStrikeTimer > 0) {
-            activeStrikeTimer--;
-            return;
+        if (muzzleFlashTimer > 0) {
+            muzzleFlashTimer--;
         }
 
-        if (windupTimer > 0) {
-            windupTimer--;
-            if (windupTimer == 0) {
-                activeStrikeTimer = 10;
-                attackCooldown = 75;
+        if (x <= patrolMinX) {
+            patrolDirection = 1;
+        } else if (x >= patrolMaxX) {
+            patrolDirection = -1;
+        }
+        x += patrolDirection;
+        facingLeft = patrolDirection < 0;
+        walkCycle += 8;
+
+        if (fireCooldown > 0) {
+            fireCooldown--;
+        }
+        if (!playerExposed || !facingLeft) {
+            aimTimer = 0;
+        } else if (aimTimer > 0) {
+            if (--aimTimer == 0) {
+                fireCooldown = 75;
+                muzzleFlashTimer = 4;
+                return true;
             }
-            return;
+        } else if (fireCooldown == 0) {
+            aimTimer = 12;
         }
-
-        if (attackCooldown > 0) {
-            attackCooldown--;
-        }
-
-        // Engage when within aggro range; strike when close
-        if (distance < 340) {
-            if (distance <= (rifle ? 200 : 62) && attackCooldown == 0) {
-                windupTimer = 22; // Clear telegraph before striking
-            } else if (distance > (rifle ? 190 : 54)) {
-                int step = facingLeft ? -2 : 2;
-                x = Math.max(minX, Math.min(maxX - width, x + step));
-                walkCycle += 10;
-            } else {
-                walkCycle = 0;
-            }
-        } else {
-            walkCycle = 0;
-        }
+        return false;
     }
 
-    public Rectangle getActiveAttackBox() {
-        if (!alive || activeStrikeTimer <= 0) {
-            return null;
-        }
-        int reach = rifle ? 200 : 42;
-        return facingLeft
-                ? new Rectangle(x - reach, y + 14, reach, 40)
-                : new Rectangle(x + width, y + 14, reach, 40);
+    public int getGunX() {
+        return facingLeft ? x + 5 : x + width - 5;
     }
 
-    public boolean takeHit(boolean knockedRight) {
+    public int getGunY() {
+        return y + 30;
+    }
+
+    public boolean isAiming() {
+        return aimTimer > 0;
+    }
+
+    public boolean takeHit() {
         if (!alive) {
             return false;
         }
         hp--;
         hitFlashTimer = 10;
-        if (!rifle) { // a rifleman who is aiming still fires
-            windupTimer = 0;
-            activeStrikeTimer = 0;
-        }
-        x += knockedRight ? 18 : -18;
+        aimTimer = 0;
         if (hp <= 0) {
             alive = false;
             return true;
@@ -135,55 +129,41 @@ public class Enemy {
         Stroke oldStroke = g2.getStroke();
         g2.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
-        // Legs
         g2.setColor(limbColor);
         g2.drawLine(headCenterX - 4, hipY, headCenterX - 6 - legSwing, footY);
         g2.setColor(armorColor);
         g2.drawLine(headCenterX + 4, hipY, headCenterX + 6 + legSwing, footY);
 
-        // Torso
         g2.setColor(armorColor);
         g2.fillRoundRect(x + 11, torsoTopY, 22, 25, 8, 8);
 
-        // Head
         g2.setColor(skinColor);
         g2.fillOval(x + 13, headTopY, 18, 18);
 
-        // Helmet / band
-        g2.setColor(windupTimer > 0 ? Theme.GOLD : new Color(71, 85, 105));
+        g2.setColor(isAiming() ? Theme.GOLD : new Color(71, 85, 105));
         g2.fillRect(x + 12, headTopY + 2, 20, 5);
 
-        // Eye
         g2.setColor(Color.BLACK);
         int eyeX = facingLeft ? x + 16 : x + 25;
         g2.fillOval(eyeX, headTopY + 9, 3, 3);
 
-        // Weapon arm (winds up in gold, slashes in red/orange)
+        int direction = facingLeft ? -1 : 1;
         int shoulderX = facingLeft ? x + 13 : x + 31;
         int shoulderY = torsoTopY + 7;
-        if (activeStrikeTimer > 0) {
-            int reachX = facingLeft ? shoulderX - 32 : shoulderX + 32;
-            g2.setColor(Theme.IMPACT);
-            g2.drawLine(shoulderX, shoulderY, reachX, shoulderY);
-        } else if (windupTimer > 0) {
-            int pullX = facingLeft ? shoulderX + 12 : shoulderX - 12;
+        if (isAiming()) {
             g2.setColor(Theme.GOLD);
-            g2.drawLine(shoulderX, shoulderY, pullX, shoulderY - 12);
+            g2.drawLine(shoulderX, shoulderY, shoulderX + direction * 12, shoulderY - 12);
         } else {
-            int handX = facingLeft ? shoulderX - 8 : shoulderX + 8;
             g2.setColor(skinColor);
-            g2.drawLine(shoulderX, shoulderY, handX, shoulderY + 10);
+            g2.drawLine(shoulderX, shoulderY, shoulderX + direction * 8, shoulderY + 10);
         }
 
-        if (rifle) {
-            int dir = facingLeft ? -1 : 1;
-            g2.setColor(Color.DARK_GRAY);
-            g2.drawLine(headCenterX, y + 30, headCenterX + dir * 30, y + 30);
-            if (activeStrikeTimer > 0) { // bullet trail
-                g2.setStroke(new BasicStroke(2f));
-                g2.setColor(Theme.GOLD);
-                g2.drawLine(headCenterX + dir * 34, y + 30, headCenterX + dir * 200, y + 30);
-            }
+        g2.setColor(Color.DARK_GRAY);
+        g2.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.drawLine(headCenterX, y + 30, headCenterX + direction * 30, y + 30);
+        if (muzzleFlashTimer > 0) {
+            g2.setColor(Theme.GOLD);
+            g2.fillOval(getGunX() - 4, getGunY() - 5, 10, 10);
         }
 
         g2.setStroke(oldStroke);
@@ -201,6 +181,10 @@ public class Enemy {
 
     public Rectangle getBounds() {
         return new Rectangle(x + 8, y + 4, width - 16, height - 4);
+    }
+
+    public int getVisualWidth() {
+        return width;
     }
 
     public String getName() {

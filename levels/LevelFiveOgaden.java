@@ -43,8 +43,6 @@ public class LevelFiveOgaden {
                         "Ethiopian and Cuban forces retook Jijiga. Somalia withdrew and Ethiopia kept the Ogaden."
                 )
         ));
-
-        enemies.forEach(Enemy::giveRifle);
         return enemies;
     }
 }

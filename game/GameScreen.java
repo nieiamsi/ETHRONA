@@ -11,9 +11,13 @@ import model.HistoryFact;
 import model.Player;
 import ui.Theme;
 
+import javax.swing.AbstractAction;
+import javax.swing.JComponent;
+import javax.swing.KeyStroke;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Composite;
 import java.awt.Cursor;
@@ -26,6 +30,7 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Stroke;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
@@ -33,13 +38,21 @@ import java.awt.event.KeyListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 public class GameScreen extends JPanel implements ActionListener, KeyListener {
     private static final long serialVersionUID = 1L;
     private static final int WIDTH = 960;
     private static final int HEIGHT = 540;
+    private static final int LEVEL_COUNT = 6;
     private static final int GROUND_Y = 410;
+    private static final int COVER_X = 82;
+    private static final int COVER_TOP = 310;
+    private static final int COVER_WIDTH = 260;
+    private static final int PLAYER_START_X = COVER_X - 52;
+    private static final int ENEMY_LANE_MIN_X = 410;
+    private static final int ENEMY_LANE_MAX_X = 890;
 
     private static final Rectangle HINTS_PANEL = new Rectangle(570, 110, 340, 220);
     private static final Rectangle HINT_BUTTON = new Rectangle(796, 28, 64, 64);
@@ -63,18 +76,18 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     private List<Enemy> enemies = new ArrayList<>();
     private final List<String> unlockedFacts = new ArrayList<>();
     private final List<CombatEffect> combatEffects = new ArrayList<>();
+    private final List<Projectile> playerBullets = new ArrayList<>();
+    private final List<Projectile> enemyBullets = new ArrayList<>();
 
-    private boolean leftPressed;
-    private boolean rightPressed;
     private boolean hintsVisible;
     private boolean hintHovered;
     private Runnable fullScreenToggle;
     private int currentLevel = 1;
+    private int highestUnlockedLevel = 1;
 
     private HistoryFact activeBannerFact = null;
     private int bannerTicks = 0;
     private int elapsedTicks = 0;
-    private int introTicks = 0;
 
     private final Timer timer = new Timer(16, this);
 
@@ -104,9 +117,38 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         addMouseListener(mouseHandler);
         addMouseMotionListener(mouseHandler);
 
-        player = new Player(120, GROUND_Y);
+        player = new Player(PLAYER_START_X, GROUND_Y);
+        installGameplayKeyBindings();
         loadLevel(1);
         timer.start();
+    }
+
+    private void installGameplayKeyBindings() {
+        getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_J, 0), "jump");
+        getActionMap().put("jump", new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (state == State.PLAYING) {
+                    player.jump();
+                }
+            }
+        });
+
+        getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_S, 0), "shoot");
+        getActionMap().put("shoot", new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (state == State.PLAYING) {
+                    handleShot();
+                }
+            }
+        });
     }
 
     public void setFullScreenToggle(Runnable fullScreenToggle) {
@@ -115,65 +157,54 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
 
     private void loadLevel(int level) {
         currentLevel = level;
-        player.reset(120, GROUND_Y);
-        player.setTank(false);
-
-        introTicks = level == 5 ? 180 : 0;
+        player.reset(PLAYER_START_X, GROUND_Y);
         elapsedTicks = 0;
 
         unlockedFacts.clear();
         combatEffects.clear();
+        playerBullets.clear();
+        enemyBullets.clear();
         activeBannerFact = null;
         bannerTicks = 0;
 
+        int enemyGroundY = COVER_TOP;
         if (level == 1) {
-            enemies = LevelOneAdwa.createEnemies(GROUND_Y);
+            enemies = LevelOneAdwa.createEnemies(enemyGroundY);
         } else if (level == 2) {
-            enemies = LevelTwoMekdela.createEnemies(GROUND_Y);
+            enemies = LevelTwoMekdela.createEnemies(enemyGroundY);
         } else if (level == 3) {
-            enemies = LevelThreeMetema.createEnemies(GROUND_Y);
+            enemies = LevelThreeMetema.createEnemies(enemyGroundY);
         } else if (level == 4) {
-            enemies = LevelFourGundetGura.createEnemies(GROUND_Y);
+            enemies = LevelFourGundetGura.createEnemies(enemyGroundY);
         } else if (level == 5) {
-            enemies = LevelFiveOgaden.createEnemies(GROUND_Y);
+            enemies = LevelFiveOgaden.createEnemies(enemyGroundY);
         } else if (level == 6) {
-            enemies = LevelsixEmbabo.createEnemies(GROUND_Y);
+            enemies = LevelsixEmbabo.createEnemies(enemyGroundY);
         }
+        addReinforcements(level);
+        configureEnemyPatrols();
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        if (state == State.PLAYING && introTicks > 0) {
-            if (--introTicks == 0) {
-                player.setTank(true);
-            }
-        } else if (state == State.PLAYING) {
+        if (state == State.PLAYING) {
             elapsedTicks++;
-            player.move(leftPressed, rightPressed, WIDTH);
-
-            int playerCenterX = player.getBounds().x + player.getBounds().width / 2;
+            player.update();
             for (Enemy enemy : enemies) {
-                enemy.update(playerCenterX, 260, WIDTH - 24);
-
-                Rectangle enemyStrike = enemy.getActiveAttackBox();
-                if (enemyStrike != null && enemyStrike.intersects(player.getBounds())) {
-                    boolean enemyIsRight = enemy.getBounds().x > player.getBounds().x;
-                    if (player.takeDamage(15, enemyIsRight)) {
-                        Rectangle playerBounds = player.getBounds();
-                        combatEffects.add(new CombatEffect(
-                                playerBounds.x + playerBounds.width / 2,
-                                playerBounds.y + 12,
-                                "HIT!",
-                                Theme.RED
-                        ));
-                    }
-                    if (!player.isAlive()) {
-                        state = State.GAME_OVER;
-                        break;
-                    }
+                if (enemy.update(player.isExposed())) {
+                    Rectangle playerBounds = player.getBounds();
+                    enemyBullets.add(Projectile.aimed(
+                            enemy.getGunX(),
+                            enemy.getGunY(),
+                            playerBounds.x + playerBounds.width / 2,
+                            playerBounds.y + playerBounds.height / 2,
+                            20,
+                            Theme.RED
+                    ));
                 }
             }
 
+            updateProjectiles();
             if (state == State.PLAYING) {
                 checkLevelComplete();
             }
@@ -189,30 +220,97 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         repaint();
     }
 
-    private void handleAttack() {
-        if (introTicks > 0) {
-            return;
+    private void addReinforcements(int level) {
+        int targetCount = level + 2;
+        HistoryFact reinforcementFact = new HistoryFact(
+                "Battlefield Reinforcements",
+                "Additional forces joined the battle as the fighting continued."
+        );
+        while (enemies.size() < targetCount) {
+            enemies.add(new Enemy(
+                    "Reinforcement",
+                    ENEMY_LANE_MIN_X,
+                    COVER_TOP,
+                    reinforcementFact
+            ));
         }
-        Rectangle hitBox = player.triggerAttack();
-        if (hitBox == null) {
-            return;
+        if (enemies.size() > targetCount) {
+            enemies = new ArrayList<>(enemies.subList(0, targetCount));
+        }
+    }
+
+    private void configureEnemyPatrols() {
+        int laneWidth = ENEMY_LANE_MAX_X - ENEMY_LANE_MIN_X;
+        int slotWidth = laneWidth / enemies.size();
+        for (int i = 0; i < enemies.size(); i++) {
+            Enemy enemy = enemies.get(i);
+            int minX = ENEMY_LANE_MIN_X + i * slotWidth;
+            int maxX = Math.min(
+                    ENEMY_LANE_MAX_X,
+                    ENEMY_LANE_MIN_X + (i + 1) * slotWidth - enemy.getVisualWidth()
+            );
+            int startX = (minX + maxX) / 2;
+            enemy.setPatrolArea(minX, maxX, startX);
+        }
+    }
+
+    private void handleShot() {
+        if (player.shoot()) {
+            playerBullets.add(new Projectile(
+                    player.getShotX(),
+                    player.getShotY(),
+                    20,
+                    0,
+                    Theme.GOLD
+            ));
+        }
+    }
+
+    private void updateProjectiles() {
+        Iterator<Projectile> playerShots = playerBullets.iterator();
+        while (playerShots.hasNext()) {
+            Projectile bullet = playerShots.next();
+            bullet.advance();
+            if (bullet.x > WIDTH || bullet.y < 0 || bullet.y > HEIGHT) {
+                playerShots.remove();
+                continue;
+            }
+            for (Enemy enemy : enemies) {
+                if (enemy.isAlive() && bullet.getBounds().intersects(enemy.getBounds())) {
+                    boolean defeated = enemy.takeHit();
+                    Rectangle enemyBounds = enemy.getBounds();
+                    combatEffects.add(new CombatEffect(
+                            enemyBounds.x + enemyBounds.width / 2,
+                            enemyBounds.y + 12,
+                            "HIT!",
+                            Theme.IMPACT
+                    ));
+                    if (defeated) {
+                        activeBannerFact = enemy.getFactOnDefeat();
+                        bannerTicks = 260;
+                        String factEntry = activeBannerFact.getTitle() + ": " + activeBannerFact.getDetail();
+                        if (!unlockedFacts.contains(factEntry)) {
+                            unlockedFacts.add(factEntry);
+                        }
+                    }
+                    playerShots.remove();
+                    break;
+                }
+            }
         }
 
-        for (Enemy enemy : enemies) {
-            if (enemy.isAlive() && hitBox.intersects(enemy.getBounds())) {
-                boolean defeated = enemy.takeHit(player.isFacingRight());
-                Rectangle enemyBounds = enemy.getBounds();
-                combatEffects.add(new CombatEffect(
-                        enemyBounds.x + enemyBounds.width / 2,
-                        enemyBounds.y + 12,
-                        "POW!",
-                        Theme.IMPACT
-                ));
-                if (defeated) {
-                    activeBannerFact = enemy.getFactOnDefeat();
-                    bannerTicks = 260;
-                    unlockedFacts.add(activeBannerFact.getTitle() + ": " + activeBannerFact.getDetail());
-                }
+        Iterator<Projectile> enemyShots = enemyBullets.iterator();
+        while (enemyShots.hasNext()) {
+            Projectile bullet = enemyShots.next();
+            bullet.advance();
+            if (player.isExposed() && bullet.getBounds().intersects(player.getBounds())) {
+                player.die();
+                state = State.GAME_OVER;
+                enemyShots.remove();
+                return;
+            }
+            if (bullet.x < 0 || bullet.y < 0 || bullet.y > HEIGHT) {
+                enemyShots.remove();
             }
         }
     }
@@ -220,6 +318,7 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     private void checkLevelComplete() {
         boolean anyAlive = enemies.stream().anyMatch(Enemy::isAlive);
         if (!anyAlive && bannerTicks == 0) {
+            highestUnlockedLevel = Math.min(LEVEL_COUNT, Math.max(highestUnlockedLevel, currentLevel + 1));
             state = State.LEVEL_CLEAR;
         }
     }
@@ -264,20 +363,20 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         g2.drawString("COURAGE SHAPED HISTORY.", 68, 190);
         g2.setColor(Theme.INK);
         g2.setFont(new Font("SansSerif", Font.PLAIN, 16));
-        g2.drawString("Choose a chapter in Ethiopia's history.", 68, 220);
+        g2.drawString("Complete each stage to unlock the next chapter.", 68, 220);
 
         drawStageCard(g2, STAGE_ONE_BUTTON, "STAGE 01", "BATTLE OF ADWA",
-                "March 1, 1896", "ENTER  >");
+                "March 1, 1896", 1);
         drawStageCard(g2, STAGE_TWO_BUTTON, "STAGE 02", "BATTLE OF MEKDELA",
-                "April 1868", "ENTER  >");
+                "April 1868", 2);
         drawStageCard(g2, STAGE_THREE_BUTTON, "STAGE 03", "BATTLE OF METEMA",
-                "March 1889", "ENTER  >");
+                "March 1889", 3);
         drawStageCard(g2, STAGE_FOUR_BUTTON, "STAGE 04", "GUNDET & GURA",
-                "1875-1876", "ENTER  >");
+                "1875-1876", 4);
         drawStageCard(g2, STAGE_FIVE_BUTTON, "STAGE 05", "THE OGADEN WAR",
-                "1977-1978", "ENTER  >");
+                "1977-1978", 5);
         drawStageCard(g2, STAGE_SIX_BUTTON, "STAGE 06", "BATTLE OF EMBABO",
-                "1882", "ENTER  >");
+                "1882", 6);
 
         drawHintButton(g2);
         drawFullscreenButton(g2);
@@ -297,25 +396,43 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     }
 
     private void drawStageCard(Graphics2D g2, Rectangle bounds, String stage,
-            String title, String detail, String action) {
+            String title, String detail, int level) {
         int pad = 14;
-        g2.setColor(new Color(255, 250, 235, 242));
+        boolean unlocked = level <= highestUnlockedLevel;
+        Color textColor = unlocked ? Theme.INK : new Color(111, 117, 121);
+        g2.setColor(unlocked ? new Color(255, 250, 235, 242) : new Color(229, 231, 232, 242));
         g2.fillRoundRect(bounds.x, bounds.y, bounds.width, bounds.height, 24, 24);
-        g2.setColor(Theme.GOLD);
+        g2.setColor(unlocked ? Theme.GOLD : new Color(145, 151, 155));
         g2.drawRoundRect(bounds.x, bounds.y, bounds.width, bounds.height, 24, 24);
 
-        g2.setColor(Theme.RED);
+        g2.setColor(unlocked ? Theme.RED : new Color(111, 117, 121));
         g2.setFont(new Font("SansSerif", Font.BOLD, 14));
         g2.drawString(stage, bounds.x + pad, 294);
-        g2.setColor(Theme.INK);
+        g2.setColor(textColor);
         drawFitted(g2, title, Font.BOLD, 16, bounds.x + pad, 334, bounds.width - pad * 2);
         drawFitted(g2, detail, Font.PLAIN, 15, bounds.x + pad, 366, bounds.width - pad * 2);
-        g2.setColor(Theme.RED);
+        String action = unlocked ? "ENTER  >" : "LOCKED";
+        g2.setColor(unlocked ? Theme.RED : new Color(125, 131, 135));
         g2.fillRoundRect(bounds.x + pad, 382, bounds.width - pad * 2, 28, 14, 14);
         g2.setColor(Color.WHITE);
         g2.setFont(new Font("SansSerif", Font.BOLD, 13));
         int actionW = g2.getFontMetrics().stringWidth(action);
         g2.drawString(action, bounds.x + pad + (bounds.width - pad * 2 - actionW) / 2, 401);
+        if (!unlocked) {
+            drawLockIcon(g2, bounds.x + bounds.width - 38, bounds.y + 23);
+        }
+    }
+
+    private void drawLockIcon(Graphics2D g2, int x, int y) {
+        Stroke oldStroke = g2.getStroke();
+        g2.setColor(new Color(111, 117, 121));
+        g2.setStroke(new BasicStroke(2f));
+        g2.drawArc(x + 5, y, 14, 16, 0, 180);
+        g2.fillRoundRect(x, y + 8, 24, 19, 4, 4);
+        g2.setColor(new Color(229, 231, 232));
+        g2.fillOval(x + 10, y + 14, 4, 4);
+        g2.drawLine(x + 12, y + 18, x + 12, y + 23);
+        g2.setStroke(oldStroke);
     }
 
     private void drawHintButton(Graphics2D g2) {
@@ -358,10 +475,10 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         g2.drawString("FIELD GUIDE", x + 22, y + 34);
         g2.setColor(Theme.INK);
         g2.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        g2.drawString("Move: A / D or arrow keys", x + 22, y + 72);
-        g2.drawString("Attack: SPACE or J", x + 22, y + 101);
-        g2.drawString("Gold wind-up means an enemy is about to strike.", x + 22, y + 130);
-        g2.drawString("Dodge, then close in and counterattack.", x + 22, y + 159);
+        g2.drawString("Stay behind the stone to remain hidden.", x + 22, y + 72);
+        g2.drawString("J: jump above cover", x + 22, y + 101);
+        g2.drawString("S: shoot while you are exposed", x + 22, y + 130);
+        g2.drawString("Gold aim means an enemy has spotted you.", x + 22, y + 159);
         g2.setFont(new Font("SansSerif", Font.ITALIC, 12));
         g2.drawString("Click the bulb again to close.", x + 22, y + 196);
     }
@@ -390,6 +507,7 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
 
     private void drawArenaAndHud(Graphics2D g2) {
         drawScenery(g2);
+        drawBattlefieldStones(g2);
 
         // Top HUD bar
         g2.setColor(new Color(255, 250, 235, 232));
@@ -419,18 +537,19 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         int seconds = elapsedTicks / 60;
         long remaining = enemies.stream().filter(Enemy::isAlive).count();
         g2.drawString("FOES LEFT: " + remaining + "   |   TIME: " + seconds + "s", 205, 44);
+        g2.drawString("J: JUMP   S: SHOOT", 645, 44);
 
         player.draw(g2);
         for (Enemy enemy : enemies) {
             enemy.draw(g2);
         }
-
-        if (introTicks > 0) {
-            g2.setColor(Theme.INK);
-            g2.fillRoundRect(230, 150, 500, 70, 16, 16);
-            g2.setColor(Theme.GOLD);
-            drawFitted(g2, "1977 - You get a tank!", Font.BOLD, 30, 318, 196, 460);
+        for (Projectile bullet : playerBullets) {
+            bullet.draw(g2);
         }
+        for (Projectile bullet : enemyBullets) {
+            bullet.draw(g2);
+        }
+        drawCover(g2);
 
         if (activeBannerFact != null) {
             int boxX = 70, boxY = 74, boxW = WIDTH - 140, boxH = 120;
@@ -468,6 +587,10 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
 
         g2.setColor(Theme.INK);
         g2.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        String progressionMessage = currentLevel < LEVEL_COUNT
+                ? "Stage " + (currentLevel + 1) + " unlocked. Return home to continue."
+                : "All stages completed.";
+        g2.drawString(progressionMessage, 60, 116);
         int y = 135;
         for (String entry : unlockedFacts) {
             y = drawWrappedText(g2, "- " + entry, 60, y, 22, 820) + 10;
@@ -484,9 +607,25 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
 
         g2.setColor(Theme.INK);
         g2.setFont(new Font("SansSerif", Font.PLAIN, 18));
-        drawWrappedText(g2, "Your HP reached 0. Watch enemy wind-ups and keep moving.", 60, 195, 25, 820);
+        drawWrappedText(g2, "You were spotted and shot. Stay behind cover until it is safe to fire.", 60, 195, 25, 820);
 
         drawResultButtons(g2);
+    }
+
+    private void drawBattlefieldStones(Graphics2D g2) {
+        g2.setColor(new Color(103, 91, 76));
+        g2.fillRoundRect(ENEMY_LANE_MIN_X - 28, COVER_TOP, WIDTH - ENEMY_LANE_MIN_X + 28, 28, 12, 12);
+        g2.setColor(new Color(143, 126, 101));
+        g2.fillRect(ENEMY_LANE_MIN_X - 20, COVER_TOP, WIDTH - ENEMY_LANE_MIN_X + 12, 8);
+    }
+
+    private void drawCover(Graphics2D g2) {
+        g2.setColor(new Color(88, 78, 66));
+        g2.fillRoundRect(COVER_X, COVER_TOP, COVER_WIDTH, GROUND_Y - COVER_TOP + 20, 28, 28);
+        g2.setColor(new Color(139, 123, 101));
+        g2.fillRoundRect(COVER_X - 8, COVER_TOP - 8, COVER_WIDTH + 16, 28, 18, 18);
+        g2.setColor(new Color(175, 154, 123));
+        g2.fillRoundRect(COVER_X + 10, COVER_TOP - 5, COVER_WIDTH - 35, 7, 7, 7);
     }
 
     private void drawScenery(Graphics2D g2) {
@@ -591,15 +730,19 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         }
         if (state == State.INTRO) {
             return HINT_BUTTON.contains(point)
-                    || STAGE_ONE_BUTTON.contains(point)
-                    || STAGE_TWO_BUTTON.contains(point)
-                    || STAGE_THREE_BUTTON.contains(point)
-                    || STAGE_FOUR_BUTTON.contains(point)
-                    || STAGE_FIVE_BUTTON.contains(point)
-                    || STAGE_SIX_BUTTON.contains(point);
+                    || isUnlockedStageButton(point);
         }
         return (state == State.LEVEL_CLEAR || state == State.GAME_OVER)
                 && (HOME_BUTTON.contains(point) || REPLAY_BUTTON.contains(point));
+    }
+
+    private boolean isUnlockedStageButton(Point point) {
+        return STAGE_ONE_BUTTON.contains(point)
+                || (highestUnlockedLevel >= 2 && STAGE_TWO_BUTTON.contains(point))
+                || (highestUnlockedLevel >= 3 && STAGE_THREE_BUTTON.contains(point))
+                || (highestUnlockedLevel >= 4 && STAGE_FOUR_BUTTON.contains(point))
+                || (highestUnlockedLevel >= 5 && STAGE_FIVE_BUTTON.contains(point))
+                || (highestUnlockedLevel >= 6 && STAGE_SIX_BUTTON.contains(point));
     }
 
     private void updateCursor(boolean interactive) {
@@ -640,11 +783,12 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     }
 
     private void startLevel(int level) {
+        if (level < 1 || level > highestUnlockedLevel) {
+            return;
+        }
         loadLevel(level);
         hintsVisible = false;
         hintHovered = false;
-        leftPressed = false;
-        rightPressed = false;
         state = State.PLAYING;
         repaint();
     }
@@ -653,8 +797,6 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         loadLevel(1);
         hintsVisible = false;
         hintHovered = false;
-        leftPressed = false;
-        rightPressed = false;
         state = State.INTRO;
         repaint();
     }
@@ -684,9 +826,8 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
         } else if (state == State.INTRO && code == KeyEvent.VK_6) {
             startLevel(6);
         } else if (state == State.PLAYING) {
-            if (code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT) leftPressed = true;
-            if (code == KeyEvent.VK_D || code == KeyEvent.VK_RIGHT) rightPressed = true;
-            if (code == KeyEvent.VK_SPACE || code == KeyEvent.VK_J) handleAttack();
+            if (code == KeyEvent.VK_J) player.jump();
+            if (code == KeyEvent.VK_S) handleShot();
         } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && code == KeyEvent.VK_R) {
             startLevel(currentLevel);
         } else if ((state == State.LEVEL_CLEAR || state == State.GAME_OVER) && code == KeyEvent.VK_ESCAPE) {
@@ -695,11 +836,7 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
     }
 
     @Override
-    public void keyReleased(KeyEvent e) {
-        int code = e.getKeyCode();
-        if (code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT) leftPressed = false;
-        if (code == KeyEvent.VK_D || code == KeyEvent.VK_RIGHT) rightPressed = false;
-    }
+    public void keyReleased(KeyEvent e) {}
 
     @Override
     public void keyTyped(KeyEvent e) {}
@@ -740,6 +877,61 @@ public class GameScreen extends JPanel implements ActionListener, KeyListener {
             g2.setFont(new Font("SansSerif", Font.BOLD, 14));
             g2.drawString(label, x - 18, y - 16 - spread);
             g2.setComposite(oldComposite);
+        }
+    }
+
+    private static final class Projectile {
+        private double x;
+        private double y;
+        private final double velocityX;
+        private final double velocityY;
+        private final Color color;
+
+        private Projectile(double x, double y, double velocityX, double velocityY, Color color) {
+            this.x = x;
+            this.y = y;
+            this.velocityX = velocityX;
+            this.velocityY = velocityY;
+            this.color = color;
+        }
+
+        private static Projectile aimed(int x, int y, int targetX, int targetY, double speed, Color color) {
+            double deltaX = targetX - x;
+            double deltaY = targetY - y;
+            double distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            if (distance == 0) {
+                return new Projectile(x, y, -speed, 0, color);
+            }
+            return new Projectile(
+                    x,
+                    y,
+                    deltaX / distance * speed,
+                    deltaY / distance * speed,
+                    color
+            );
+        }
+
+        private void advance() {
+            x += velocityX;
+            y += velocityY;
+        }
+
+        private Rectangle getBounds() {
+            return new Rectangle((int) x - 4, (int) y - 4, 8, 8);
+        }
+
+        private void draw(Graphics2D g2) {
+            g2.setColor(color);
+            Stroke oldStroke = g2.getStroke();
+            g2.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.drawLine(
+                    (int) x,
+                    (int) y,
+                    (int) (x - velocityX * 0.65),
+                    (int) (y - velocityY * 0.65)
+            );
+            g2.fillOval((int) x - 3, (int) y - 3, 6, 6);
+            g2.setStroke(oldStroke);
         }
     }
 }
